@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Data Entry App - Excel Import/Export</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <style>
+    body { font-family: Arial; padding: 20px; }
+    input { margin: 5px; padding: 5px; width: 140px; }
+    button { padding: 8px 15px; margin: 5px; }
+    table { margin-top: 20px; border-collapse: collapse; width: 100%; }
+    th, td { border: 1px solid #ccc; padding: 6px; text-align: center; }
+  </style>
+</head>
+<body>
+
+<h2>Import Excel → Update → Export</h2>
+
+<!-- IMPORT FILE -->
+<input type="file" id="fileInput" accept=".xlsx,.xls">
+<button onclick="exportExcel()">Export Excel</button>
+
+<hr>
+
+<!-- SEARCH CODE -->
+<input type="text" id="searchCode" placeholder="Enter Product Code">
+
+<br><br>
+
+<!-- INPUT FIELDS -->
+<input type="text" id="barcodeThung" placeholder="Barcode Thùng">
+<input type="text" id="barcodeGoi" placeholder="Barcode Gói">
+<input type="text" id="shelfLife" placeholder="Shelf life">
+<input type="text" id="netWeight" placeholder="Net Weight">
+<input type="text" id="dai" placeholder="Dài">
+<input type="text" id="rong" placeholder="Rộng">
+<input type="text" id="cao" placeholder="Cao">
+<input type="text" id="mat" placeholder="Mặt">
+<input type="text" id="lop" placeholder="Lớp">
+
+<br>
+<button onclick="addData()">Add / Update</button>
+
+<table id="dataTable">
+  <thead>
+    <tr>
+      <th>Code</th>
+      <th>Product Name</th>
+      <th>Barcode Thùng</th>
+      <th>Barcode Gói</th>
+      <th>Shelf life</th>
+      <th>Net Weight</th>
+      <th>Dài</th>
+      <th>Rộng</th>
+      <th>Cao</th>
+      <th>Mặt</th>
+      <th>Lớp</th>
+    </tr>
+  </thead>
+  <tbody></tbody>
+</table>
+
+<script>
+let data = [];
+const tableBody = document.querySelector('#dataTable tbody');
+
+// IMPORT EXCEL
+document.getElementById('fileInput').addEventListener('change', function(e) {
+  const file = e.target.files[0];
+  const reader = new FileReader();
+
+  reader.onload = function(e) {
+    const workbook = XLSX.read(e.target.result, { type: 'binary' });
+    const sheet = workbook.Sheets[workbook.SheetNames[0]];
+    const json = XLSX.utils.sheet_to_json(sheet);
+
+    data = json.map(row => ({
+      code: row.Code,
+      name: row['Product Name'],
+      barcodeThung: row['Barcode Thùng'] || '',
+      barcodeGoi: row['Barcode Gói'] || '',
+      shelfLife: row['Shelf life'] || '',
+      netWeight: row['Net Weight'] || '',
+      dai: row['Dài'] || '',
+      rong: row['Rộng'] || '',
+      cao: row['Cao'] || '',
+      mat: row['Mặt'] || '',
+      lop: row['Lớp'] || ''
+    }));
+
+    renderTable();
+  };
+
+  reader.readAsBinaryString(file);
+});
+
+// RENDER TABLE
+function renderTable() {
+  tableBody.innerHTML = '';
+  data.forEach(row => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td>${row.code}</td>
+      <td>${row.name}</td>
+      <td>${row.barcodeThung}</td>
+      <td>${row.barcodeGoi}</td>
+      <td>${row.shelfLife}</td>
+      <td>${row.netWeight}</td>
+      <td>${row.dai}</td>
+      <td>${row.rong}</td>
+      <td>${row.cao}</td>
+      <td>${row.mat}</td>
+      <td>${row.lop}</td>
+    `;
+    tableBody.appendChild(tr);
+  });
+}
+
+// UPDATE DATA
+function addData() {
+  const code = document.getElementById('searchCode').value.trim();
+  const item = data.find(d => d.code == code);
+
+  if (!item) {
+    alert('Code không tồn tại!');
+    return;
+  }
+
+  item.barcodeThung = document.getElementById('barcodeThung').value;
+  item.barcodeGoi = document.getElementById('barcodeGoi').value;
+  item.shelfLife = document.getElementById('shelfLife').value;
+  item.netWeight = document.getElementById('netWeight').value;
+  item.dai = document.getElementById('dai').value;
+  item.rong = document.getElementById('rong').value;
+  item.cao = document.getElementById('cao').value;
+  item.mat = document.getElementById('mat').value;
+  item.lop = document.getElementById('lop').value;
+
+  renderTable();
+
+  document.querySelectorAll('input[type="text"]').forEach(i => i.value = '');
+}
+
+// EXPORT EXCEL
+function exportExcel() {
+  const ws = XLSX.utils.json_to_sheet(data.map(d => ({
+    Code: d.code,
+    'Product Name': d.name,
+    'Barcode Thùng': d.barcodeThung,
+    'Barcode Gói': d.barcodeGoi,
+    'Shelf life': d.shelfLife,
+    'Net Weight': d.netWeight,
+    'Dài': d.dai,
+    'Rộng': d.rong,
+    'Cao': d.cao,
+    'Mặt': d.mat,
+    'Lớp': d.lop
+  })));
+
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Data');
+
+  XLSX.writeFile(wb, 'Updated_Data.xlsx');
+}
+</script>
+
+</body>
+</html>
